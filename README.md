@@ -16,4 +16,4 @@ Visual and Numerical Based Bezier Curve Editor that saves and reads from interac
 ## Tech Stack
 IDE: Visual Studio Code
 Language: C++
-Libraries: Cmake
+Libraries: Cmake, RayLib

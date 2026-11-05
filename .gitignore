@@ -1,0 +1,21 @@
+For your C++ Path Planner project, a reasonable starting point would be:
+# CMake build files
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+_deps/
+
+# IDE files
+.vs/
+.vscode/
+.idea/
+
+# Compiled files
+*.exe
+*.obj
+*.o
+*.dll
+*.lib
+*.pdb
