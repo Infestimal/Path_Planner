@@ -27,6 +27,21 @@ public:
         Total_Arc_Length();
        
     }
+
+    Point getHandle(int index) const {
+    return handles[index];
+    }
+
+    void setHandle(int index, double x, double y) {
+        if (index < 0 || index >= 4) {
+         return;
+        }
+
+        handles[index] = {x, y};
+
+        Total_Arc_Length();
+    }
+
     // Uses the default formula for a bezier curve to get the point.
     Point GeneratePoint(double t) const {
     double x = pow(1 - t, 3) * handles[0].x+ 3 * pow(1 - t, 2) * t * handles[1].x+ 3 * (1 - t) * pow(t, 2) * handles[2].x + pow(t, 3) * handles[3].x;
@@ -78,31 +93,25 @@ double curvature(double t) const {
 
 
     // Member function to generate the curve path
-    vector<Point> generatePath(int resolution) const {
-        vector<Point> path;
-        for (int i = 0; i <= resolution; ++i) {
-            double t = static_cast<double>(i) / resolution;
+    std::vector<Point> generatePath(int resolution) const {
+    std::vector<Point> path;
 
-
-            double x = pow(1 - t, 3) * handles[0].x
-                     + 3 * pow(1 - t, 2) * t * handles[1].x
-                     + 3 * (1 - t) * pow(t, 2) * handles[2].x
-                     + pow(t, 3) * handles[3].x;
-
-
-            double y = pow(1 - t, 3) * handles[0].y
-                     + 3 * pow(1 - t, 2) * t * handles[1].y
-                     + 3 * (1 - t) * pow(t, 2) * handles[2].y
-                     + pow(t, 3) * handles[3].y;
-
-
-            path.push_back({x, y});
-        }
+    if (resolution <= 0) {
         return path;
     }
 
+    for (int i = 0; i <= resolution; i++) {
+        double t = static_cast<double>(i) / resolution;
+
+        path.push_back(GeneratePoint(t));
+    }
+
+    return path;
+}
+
     // Uses newton rhalpson integration to get the velocities at certian points and use that to iterativy compute lenght. 
     // Needed because Beizer curves have no closed loop solution.
+    // The magic Numbers are constants for part of newton rhalpson integration
     int Total_Arc_Length()  {
         static const double x[5] = { -0.9061798459, -0.5384693101, 0.0,  0.5384693101,  0.9061798459 };
         static const double w[5] = {  0.2369268851,  0.4786286705, 0.5688888889, 0.4786286705,  0.2369268851 };
