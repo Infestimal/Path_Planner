@@ -2,6 +2,8 @@
 #include "raylib.h"
 #include "Bezier.h"
 #include <algorithm>
+#include <string>
+#include <sstream>
 
 const double FIELD_SIZE = 144.0;
 const double DISPLAY_SIZE = 700.0;
@@ -96,9 +98,63 @@ int main() {
     // Bezier Handle Modifers
     int selectedHandle = -1;
     int activeHandle = 0;
-    while (!WindowShouldClose()) {
-        Vector2 mouse = GetMousePosition();
 
+    //Bezier Editing Modifers
+    bool editing = false;
+    std::string coordinateInput;
+    std::string status;
+    while (!WindowShouldClose()) {
+    Vector2 mouse = GetMousePosition();
+    if (!editing) {
+        if (IsKeyPressed(KEY_ONE)) activeHandle = 0;
+        if (IsKeyPressed(KEY_TWO)) activeHandle = 1;
+        if (IsKeyPressed(KEY_THREE)) activeHandle = 2;
+        if (IsKeyPressed(KEY_FOUR)) activeHandle = 3;
+
+        if (IsKeyPressed(KEY_N)) {
+            editing = true;
+            coordinateInput.clear();
+        }
+    }
+
+    if (editing) {
+        int character = GetCharPressed();
+
+        while (character > 0) {
+            if ((character >= '0' && character <= '9')
+                || character == '.'
+                || character == ' '
+                || character == ',') {
+
+                coordinateInput += static_cast<char>(character);
+            }
+
+            character = GetCharPressed();
+        }
+
+        if (IsKeyPressed(KEY_BACKSPACE) && !coordinateInput.empty()) {
+
+            coordinateInput.pop_back();
+        }
+
+        if (IsKeyPressed(KEY_ENTER)) {
+            std::replace(coordinateInput.begin(), coordinateInput.end(), ',', ' ');
+
+            std::stringstream input(coordinateInput);
+
+            double x, y;
+            std::string extra;
+
+            if ((input >> x >> y) && !(input >> extra) && x >= 0 && x <= FIELD_SIZE && y >= 0 && y <= FIELD_SIZE) {
+                curve.setHandle(activeHandle, x, y);
+
+                status = "Point updated";
+                editing = false;
+            } else {
+                status = "Invalid coordinates";
+            }
+        }
+    }
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
         for (int i = 0; i < 4; i++) {
             if (CheckCollisionPointCircle(
@@ -132,9 +188,12 @@ int main() {
     }
     BeginDrawing();
 
-    ClearBackground(DARKGRAY);
-    //Checks if the field exists, draws it as a 700x700 image, and if not, it shows that field image is missing.
-    if (field.id != 0) {
+            BeginDrawing();
+
+        ClearBackground(DARKGRAY);
+
+        // Draw the field image
+        if (field.id != 0) {
             DrawTexturePro(
                 field,
                 Rectangle{
@@ -151,10 +210,52 @@ int main() {
             DrawRectangle(20, 40, 700, 700, GRAY);
             DrawText("Field image missing", 40, 60, 20, WHITE);
         }
+
         drawCurve(curve);
         drawHandles(curve);
 
         DrawText("Path Planner", 20, 10, 25, WHITE);
+
+        // Control point coordinates
+        DrawText("Control Points", 740, 40, 22, WHITE);
+
+        for (int i = 0; i < 4; i++) {
+            Point point = curve.getHandle(i);
+
+            DrawText(
+                TextFormat(
+                    "P%i: %.2f, %.2f",
+                    i, point.x, point.y
+                ),
+                740,
+                80 + i * 40,
+                19,
+                i == activeHandle ? YELLOW : WHITE
+            );
+        }
+
+        // Path length
+        DrawText(
+            TextFormat("Length: %.2f in", curve.arc_length),
+            740, 260, 20, GREEN
+        );
+
+        // Editing instructions
+        DrawText("1-4: Select point", 740, 320, 18, WHITE);
+        DrawText("N: Edit coordinates", 740, 350, 18, WHITE);
+
+        if (editing) {
+            DrawText("Enter X Y:", 740, 390, 18, WHITE);
+
+            DrawRectangle(740, 420, 240, 35, BLACK);
+
+            DrawText(
+                coordinateInput.c_str(),
+                750, 428, 18, WHITE
+            );
+        }
+
+        DrawText(status.c_str(), 740, 490, 18, YELLOW);
 
         EndDrawing();
     }
