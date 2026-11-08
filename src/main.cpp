@@ -93,12 +93,48 @@ int main() {
         field = LoadTexture("assets/field.png");
     }
 
+    // Bezier Handle Modifers
+    int selectedHandle = -1;
+    int activeHandle = 0;
     while (!WindowShouldClose()) {
-        BeginDrawing();
+        Vector2 mouse = GetMousePosition();
 
-        ClearBackground(DARKGRAY);
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        for (int i = 0; i < 4; i++) {
+            if (CheckCollisionPointCircle(
+                mouse,
+                toScreen(curve.getHandle(i)),
+                12)) {
 
-        if (field.id != 0) {
+            selectedHandle = i;
+            activeHandle = i;
+            break;
+            }
+        }   
+    }   
+
+    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) && selectedHandle != -1) {
+
+    Point position = toField(mouse);
+
+    position.x = std::clamp(position.x, 0.0, FIELD_SIZE);
+    position.y = std::clamp(position.y, 0.0, FIELD_SIZE);
+
+        curve.setHandle(
+            selectedHandle,
+            position.x,
+            position.y
+        );
+    }
+
+    if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) {
+        selectedHandle = -1;
+    }
+    BeginDrawing();
+
+    ClearBackground(DARKGRAY);
+    //Checks if the field exists, draws it as a 700x700 image, and if not, it shows that field image is missing.
+    if (field.id != 0) {
             DrawTexturePro(
                 field,
                 Rectangle{
