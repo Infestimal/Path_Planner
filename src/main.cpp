@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <string>
 #include <sstream>
+#include "PathEditor.h"
 
 const double FIELD_SIZE = 144.0;
 const double DISPLAY_SIZE = 700.0;
@@ -103,6 +104,10 @@ int main() {
     bool editing = false;
     std::string coordinateInput;
     std::string status;
+
+    std::error_code error;
+
+    std::filesystem::create_directories("paths", error);
     while (!WindowShouldClose()) {
     Vector2 mouse = GetMousePosition();
     if (!editing) {
@@ -115,6 +120,20 @@ int main() {
             editing = true;
             coordinateInput.clear();
         }
+        if (IsKeyPressed(KEY_S)) {
+            if (savePath(curve, "paths/default.path")) {
+                status = "Path saved";
+            } else {
+                status = "Save failed";
+            }
+        }
+        if (IsKeyPressed(KEY_E)) {
+            if (exportPath(curve, "paths/export.csv")) {
+                status = "Path exported";
+            } else {
+                status = "Export failed";
+        }
+}
     }
 
     if (editing) {
@@ -136,7 +155,7 @@ int main() {
 
             coordinateInput.pop_back();
         }
-
+        
         if (IsKeyPressed(KEY_ENTER)) {
             std::replace(coordinateInput.begin(), coordinateInput.end(), ',', ' ');
 
