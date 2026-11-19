@@ -1,12 +1,14 @@
-#include "raylib.h"
-#include "Bezier.h"
-#include "PathEditor.h"
 #include <algorithm>
 #include <string>
 #include <sstream>
 #include <filesystem>
 #include <system_error>
 #include <vector>
+
+#include "raylib.h"
+#include "Bezier.h"
+#include "PathEditor.h"
+#include "Waypoint.h"
 
 const double FIELD_SIZE = 144.0;
 const double DISPLAY_SIZE = 700.0;
@@ -86,6 +88,41 @@ void drawHandles(const Bezier& curve) {
         );
     }
 }
+void drawWaypoints(
+    const Bezier& curve,
+    const std::vector<Waypoint>& waypoints,
+    int selectedWaypoint
+) {
+    for (int i = 0; i < waypoints.size(); i++) {
+        Point point =
+            curve.GeneratePoint(waypoints[i].t);
+
+        Vector2 position = toScreen(point);
+
+        Color color = ORANGE;
+
+        if (i == selectedWaypoint) {
+            color = YELLOW;
+
+            DrawCircleLines(
+                position.x,
+                position.y,
+                12,
+                WHITE
+            );
+        }
+
+        DrawCircleV(position, 7, color);
+
+        DrawText(
+            waypoints[i].action.c_str(),
+            position.x + 10,
+            position.y + 10,
+            15,
+            WHITE
+        );
+    }
+}
 
 int main() {
     InitWindow(1000, 760, "Path Planner");
@@ -112,6 +149,15 @@ int main() {
 
     std::filesystem::create_directories("paths", error);
 
+    // Waypoint vector that contains all t paramaterized waypoints.
+    std::vector<Waypoint> waypoints;
+
+    // Waypoint Editing Modifiers
+    int selectedWaypoint = -1;
+    bool editingWaypoint = false;
+    std::string waypointInput;
+    
+
     if (error) {
         status = "Directory creation failed";
     }
@@ -120,7 +166,7 @@ int main() {
         Vector2 mouse = GetMousePosition();
 
         // Keyboard controls
-        if (!editing) {
+        if (!editing && !editingWaypoint) {
             if (IsKeyPressed(KEY_ONE)) activeHandle = 0;
             if (IsKeyPressed(KEY_TWO)) activeHandle = 1;
             if (IsKeyPressed(KEY_THREE)) activeHandle = 2;
@@ -134,19 +180,73 @@ int main() {
 
             // Save path
             if (IsKeyPressed(KEY_S)) {
-                if (savePath(curve, "paths/default.path")) {
-                    status = "Path saved";
-                } else {
-                    status = "Save failed";
-                }
+
+            if (savePath(curve, waypoints, "paths/default.path")) {
+                status = "Path saved";
+            } else {
+                status = "Save failed";
             }
+        }
 
             // Export path
             if (IsKeyPressed(KEY_E)) {
-                if (exportPath(curve, "paths/export.csv")) {
+                if (exportPath(curve, waypoints, "paths/export.txt")) {
                     status = "Path exported";
                 } else {
                     status = "Export failed";
+                }
+            }
+            if (IsKeyPressed(KEY_L)) {
+                if (loadPath(curve, waypoints, "paths/default.path")) {
+                    status = "Path loaded";
+                } else {
+                  status = "Could not load path";
+                }
+            }
+            if (IsKeyPressed(KEY_W)) {
+
+            double t = findClosestT(
+            curve,
+            GetMousePosition()
+            );
+
+            waypoints.push_back({t, "Waypoint"});
+
+            selectedWaypoint = 
+                 static_cast<int>(waypoints.size()) - 1;
+
+            waypointInput.clear();
+            editingWaypoint = true;
+            }
+            if (!waypoints.empty()) {
+
+                if (IsKeyPressed(KEY_DOWN)) {
+                    selectedWaypoint++;
+                    if (selectedWaypoint >= waypoints.size()) {
+                        selectedWaypoint = 0;
+                    }
+                }
+
+                if (IsKeyPressed(KEY_UP)) {
+                    selectedWaypoint--;
+
+                    if (selectedWaypoint < 0) {
+                        selectedWaypoint =
+                        static_cast<int>(waypoints.size()) - 1;
+                    }
+                }
+                if (IsKeyPressed(KEY_A) && selectedWaypoint >= 0 && selectedWaypoint < waypoints.size()) {
+                    waypointInput = waypoints[selectedWaypoint].action;
+                    editingWaypoint = true;
+                }
+                if (IsKeyPressed(KEY_DELETE) && selectedWaypoint >= 0 && selectedWaypoint < waypoints.size()) {
+
+                    waypoints.erase(
+                        waypoints.begin() + selectedWaypoint
+                    );
+                    selectedWaypoint = -1;
+
+                    status = "Waypoint deleted";
                 }
             }
         }
@@ -201,6 +301,29 @@ int main() {
                     editing = false;
                 } else {
                     status = "Invalid coordinates";
+                }
+            }
+        }
+        if (editingWaypoint) {
+            int character = GetCharPressed();
+
+            while (character > 0) {
+                if (character >= 32 && character <= 126 && waypointInput.size() < 40) {
+                    waypointInput += static_cast<char>(character);
+                }
+                character = GetCharPressed();
+            }
+            if (IsKeyPressed(KEY_BACKSPACE) && !waypointInput.empty()) {
+                waypointInput.pop_back();
+            }
+            if (IsKeyPressed(KEY_ENTER)) {
+                if (waypointInput.empty()) {
+                    status = "Enter an action name";
+                } else {
+                    waypoints[selectedWaypoint].action =
+                    waypointInput;
+                    editingWaypoint = false;
+                    status = "Waypoint updated";
                 }
             }
         }
@@ -280,6 +403,7 @@ int main() {
         // Draw the Bezier curve and control points
         drawCurve(curve);
         drawHandles(curve);
+        drawWaypoints(curve, waypoints, selectedWaypoint);
 
         // Application title
         DrawText("Path Planner", 20, 10, 25, WHITE);
@@ -302,6 +426,23 @@ int main() {
             );
         }
 
+        // Waypoints
+        for (const Waypoint& waypoint : waypoints) {
+            Point point = curve.GeneratePoint(waypoint.t);
+
+            Vector2 screen = toScreen(point);
+
+            DrawCircleV(screen, 7, ORANGE);
+
+            DrawText(
+                waypoint.action.c_str(),
+                screen.x + 10,
+                screen.y + 10,
+                15,
+                WHITE
+            );
+        }
+
         // Path length
         DrawText(
             TextFormat("Length: %.2f in", curve.arc_length),
@@ -315,21 +456,28 @@ int main() {
         DrawText("N: Edit coordinates", 740, 370, 18, WHITE);
         DrawText("S: Save path", 740, 400, 18, WHITE);
         DrawText("E: Export path", 740, 430, 18, WHITE);
+        DrawText("L: Load path", 740, 460, 18, WHITE);
+        DrawText("W: Create Waypoint", 740, 490, 18, WHITE);
+        DrawText("Up/Down: Select Waypoint", 740, 520, 18, WHITE);
+        DrawText("A: Edit Waypoint", 740, 550, 18, WHITE);
+        
 
         // Coordinate input box
         if (editing) {
-            DrawText("Enter X Y:", 740, 470, 18, WHITE);
+            DrawText("Enter X Y:", 740, 580, 18, WHITE);
 
-            DrawRectangle(740, 500, 240, 35, BLACK);
+            DrawRectangle(740, 610, 610, 35, BLACK);
 
-            DrawText(
-                coordinateInput.c_str(),
-                750, 508, 18, WHITE
-            );
+            DrawText(coordinateInput.c_str(), 750, 618, 18, WHITE);
+        }
+        if (editingWaypoint) {
+            DrawText("Enter Waypoint Action:", 740, 580, 18, WHITE);
+            DrawRectangle(740, 610, 240, 35, BLACK);   
+            DrawText(waypointInput.c_str(), 750, 618, 18, WHITE);
         }
 
         // Status message
-        DrawText(status.c_str(), 740, 570, 18, YELLOW);
+        DrawText(status.c_str(), 740, 660, 18, YELLOW);
 
         EndDrawing();
     }
