@@ -125,6 +125,7 @@ void drawWaypoints(
 }
 
 int main() {
+    ChangeDirectory(GetApplicationDirectory());
     InitWindow(1000, 760, "Path Planner");
 
     SetTargetFPS(60);

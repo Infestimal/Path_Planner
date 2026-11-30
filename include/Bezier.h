@@ -5,6 +5,8 @@
 
 using namespace std;
 
+
+// This file is the same on my robotics stack as this project, as they both need a bezier curve to function.
 struct Point {
     double x;
     double y;
@@ -154,7 +156,7 @@ return 0.5 * t * len;
 
 };
 
-
+// The bezier spline is here for the spline functionality that I never got working.
 class Bezier_Spline {
 private:
 vector<Bezier> segments;  

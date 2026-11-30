@@ -18,3 +18,7 @@ _deps/
 *.dll
 *.lib
 *.pdb
+
+# File Output locations
+paths/default.path
+paths/export.txt
