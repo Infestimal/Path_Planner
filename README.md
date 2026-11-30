@@ -40,7 +40,7 @@ Visual and Numerical Based Bezier Curve Editor that saves and reads from interac
 5. Explicit Velocity Generation
 6. Different Supported Enviroments
 
-![System Diagram](docs/Path_Planner.svg)
+![System Diagram](docs/Path_Planer.svg)
 
 ## Tech Stack
 IDE: Visual Studio Code
