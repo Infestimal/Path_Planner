@@ -25,3 +25,11 @@ add_executable(Path_Planner
 target_include_directories(Path_Planner PRIVATE include)
 
 target_link_libraries(Path_Planner PRIVATE raylib)
+
+add_custom_command(
+    TARGET Path_Planner POST_BUILD
+
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_SOURCE_DIR}/assets"
+        "$<TARGET_FILE_DIR:Path_Planner>/assets"
+)

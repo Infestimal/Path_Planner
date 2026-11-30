@@ -1,4 +1,3 @@
-For your C++ Path Planner project, a reasonable starting point would be:
 # CMake build files
 build/
 cmake-build-*/
@@ -19,3 +18,7 @@ _deps/
 *.dll
 *.lib
 *.pdb
+
+# File Output locations
+paths/default.path
+paths/export.txt
