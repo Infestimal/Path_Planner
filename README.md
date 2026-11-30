@@ -20,7 +20,7 @@ The mathamatical formulas are handled by the Bezier class, and PathEditor.h can 
 
 - src/ — GUI
 
-- paths/ — Saved bezier paths
+- build/paths/ — Saved bezier paths
 
 - docs/ — Project Work
 
